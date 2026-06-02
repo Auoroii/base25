@@ -1,0 +1,136 @@
+paths:
+  metadata_csv: "data/ravdess_metadata.csv"
+  noise_root: "data/noise_root"
+  exp_root: "exp_ravdess"
+
+data:
+  split_mode: "random"
+  val_ratio: 0.1
+  test_ratio: 0.1
+
+train:
+  epochs: 60
+  batch_size: 8
+  lr: 5e-5
+  seed: 1234
+  num_workers: 4
+  amp: true
+  val_split: 0.1
+  save_every: 20
+
+training:
+  freeze_teacher: true
+  freeze_feature_encoder_epochs: 0
+  grad_clip: 1.0
+  amp: true
+  seed: 1234
+  scheduler: "cosine"
+  warmup_epochs: 5
+  warmup_start_lr: 5e-6
+  min_lr: 5e-6
+  plateau_factor: 0.5
+  plateau_patience: 3
+  plateau_threshold: 1e-4
+  early_stop_patience: 12
+  early_stopping: 12
+  monitor: "full_mean_UA"
+  save_best_full: true
+  save_best_proxy: true
+
+kd:
+  alpha: 0.7
+  temperature: 4.0
+
+model:
+  backbone_name: "microsoft/wavlm-base-plus"
+  teacher_backbone_name: "microsoft/wavlm-base-plus"
+  student_backbone_name: "microsoft/wavlm-base-plus"
+  backbone_type: "wavlm"
+  student_num_hidden_layers: null
+  use_raw_condition_estimator: true
+  raw_condition_dim: 64
+  raw_condition_layers: [0, 1, 2]
+  dynamic_kd_num_layers: 12
+  dynamic_kd_condition_layer: "last"
+  dynamic_kd_prior: "high_layer_focus"
+  dynamic_kd_temperature: 5.0
+  dynamic_kd_max_mix: 0.4
+  dynamic_kd_warmup_epochs: 10
+  dynamic_kd_transition_epochs: 20
+  raw_condition_detach: true
+  use_condition_film: false
+  use_aux_snr: true
+  use_aux_noise: true
+
+loss:
+  temperature: 4.0
+  lambda_ce: 1.00
+  lambda_kl: 0.50
+  lambda_mse: 0.30
+  lambda_dyn_kd: 0.40
+  lambda_cond: 0.05
+  lambda_snr: 0.00
+  lambda_noise: 0.00
+  distill_layers: "layerwise_12"
+  feature_kd_type: "norm_mse_cosine"
+  feature_kd_alpha_cos: 0.5
+  distill_layer_weighting: "high_layer_focus"
+  dynamic_kd_prior: "high_layer_focus"
+  schedule: "staged"
+
+loss_schedule:
+  mode: "staged"
+  stages:
+    - name: "stage_a"
+      start_epoch: 1
+      end_epoch: 10
+      lambda_ce: 1.0
+      lambda_kl: 0.3
+      lambda_mse: 0.3
+      lambda_dyn_kd: 0.0
+      lambda_cond: 0.05
+      lambda_snr: 0.00
+      lambda_noise: 0.00
+    - name: "stage_b"
+      start_epoch: 11
+      end_epoch: 35
+      lambda_ce: 1.0
+      lambda_kl: 0.7
+      lambda_mse: 0.3
+      lambda_dyn_kd: 0.3
+      lambda_cond: 0.02
+      lambda_snr: 0.00
+      lambda_noise: 0.00
+    - name: "stage_c"
+      start_epoch: 36
+      end_epoch: null
+      lambda_ce: 1.0
+      lambda_kl: 0.3
+      lambda_mse: 0.2
+      lambda_dyn_kd: 0.4
+      lambda_cond: 0.005
+      lambda_snr: 0.00
+      lambda_noise: 0.00
+
+noise:
+  types: ["babble", "f16", "factory", "hf", "volvo"]
+  snrs: [0, 5, 10, 15, 20]
+  eval_type: "babble"
+  eval_snr: 10
+
+audio:
+  sample_rate: 16000
+  max_seconds: 6.0
+  eval_clip: true
+
+student_val:
+  proxy_eval_enabled: true
+  proxy_ratio: 0.25
+  min_samples_per_condition: 4
+  full_eval_every: 5
+  top_k_checkpoints: 5
+  trigger_full_eval_on_proxy_best: false
+  final_rerank_with_full_eval: false
+  val_manifest_seed: 42
+  proxy_manifest_path: ""
+  full_manifest_path: ""

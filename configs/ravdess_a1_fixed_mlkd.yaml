@@ -1,0 +1,98 @@
+paths:
+  metadata_csv: "data/ravdess_metadata.csv"
+  noise_root: "data/noise_root"
+  exp_root: "exp_ravdess"
+
+data:
+  split_mode: "random"
+  val_ratio: 0.1
+  test_ratio: 0.1
+
+train:
+  epochs: 60
+  batch_size: 8
+  lr: 5e-5
+  seed: 1234
+  num_workers: 4
+  amp: true
+  val_split: 0.1
+  save_every: 20
+
+training:
+  freeze_teacher: true
+  freeze_feature_encoder_epochs: 0
+  grad_clip: 1.0
+  amp: true
+  seed: 1234
+  scheduler: "cosine"
+  warmup_epochs: 5
+  warmup_start_lr: 5e-6
+  min_lr: 5e-6
+  plateau_factor: 0.5
+  plateau_patience: 3
+  plateau_threshold: 1e-4
+  early_stop_patience: 12
+  early_stopping: 12
+  monitor: "full_mean_UA"
+  save_best_full: true
+  save_best_proxy: true
+
+kd:
+  alpha: 0.7
+  temperature: 4.0
+
+model:
+  backbone_name: "microsoft/wavlm-base-plus"
+  teacher_backbone_name: "microsoft/wavlm-base-plus"
+  student_backbone_name: "microsoft/wavlm-base-plus"
+  backbone_type: "wavlm"
+  student_num_hidden_layers: null
+  use_raw_condition_estimator: false
+  use_aux_snr: false
+  use_aux_noise: false
+  use_condition_film: false
+  use_layer_aware_nc_adapter: false
+  use_emotion_preserve_kd: false
+
+loss:
+  temperature: 4.0
+  lambda_ce: 1.0
+  lambda_kl: 0.5
+  lambda_mse: 0.3
+  lambda_dyn_kd: 0.0
+  lambda_cond: 0.0
+  lambda_adapter_reg: 0.0
+  lambda_snr: 0.0
+  lambda_noise: 0.0
+  distill_layers: "layerwise_12"
+  feature_kd_type: "norm_mse_cosine"
+  feature_kd_alpha_cos: 0.5
+  distill_layer_weighting: "high_layer_focus"
+  dynamic_kd_prior: "high_layer_focus"
+  schedule: "fixed"
+
+loss_schedule:
+  mode: "fixed"
+
+noise:
+  types: ["babble", "f16", "factory", "hf", "volvo"]
+  snrs: [0, 5, 10, 15, 20]
+  eval_type: "babble"
+  eval_snr: 10
+
+audio:
+  sample_rate: 16000
+  max_seconds: 6.0
+  eval_clip: true
+
+student_val:
+  proxy_eval_enabled: true
+  proxy_ratio: 0.25
+  min_samples_per_condition: 4
+  full_eval_every: 5
+  top_k_checkpoints: 5
+  trigger_full_eval_on_proxy_best: false
+  final_rerank_with_full_eval: false
+  val_manifest_seed: 42
+  proxy_manifest_path: ""
+  full_manifest_path: ""
